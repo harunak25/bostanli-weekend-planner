@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bostanlı Aktivite Planlayıcı</title>
+    <style>
+        :root {
+            --navy: #001f3f;
+            --white: #ffffff;
+            --light-blue: #e6f0ff;
+            --accent-blue: #0074D9;
+            --text-color: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light-blue);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background-color: var(--white);
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            border-top: 5px solid var(--navy);
+        }
+
+        h1 { color: var(--navy); margin-bottom: 0.5rem; }
+        p { color: #666; margin-bottom: 1.5rem; }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        button {
+            background-color: var(--white);
+            color: var(--navy);
+            border: 2px solid var(--navy);
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background-color: var(--navy);
+            color: var(--white);
+        }
+
+        #result-box {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background-color: var(--navy);
+            color: var(--white);
+            border-radius: 10px;
+            animation: fadeIn 0.5s;
+        }
+
+        .reset-btn {
+            background-color: transparent;
+            color: var(--white);
+            border: 1px solid var(--white);
+            margin-top: 15px;
+            font-size: 0.8rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Bostanlı Rehberi</h1>
+    <p id="question-text">Hafta sonu amacın nedir?</p>
+    
+    <div id="options" class="button-group">
+        </div>
+
+    <div id="result-box">
+        <h2 id="result-title">Önerimiz:</h2>
+        <p id="result-desc"></p>
+        <button class="reset-btn" onclick="resetApp()">Baştan Başla</button>
+    </div>
+</div>
+
+<script>
+    // PDF Verilerine Dayalı Mantık [cite: 3-28]
+    const logic = {
+        "R": { // Relax
+            text: "Enerji seviyen nasıl?",
+            options: {
+                "L": { // Low
+                    text: "Kimlesin?",
+                    options: {
+                        "AL": { // Alone
+                            text: "Hangi vakit?",
+                            options: {
+                                "EV": "Gün Batımı Yürüyüşü (Bostanlı Sahili)" // RALAALAEV [cite: 21]
+                            }
+                        }
+                    }
+                },
+                "M": { // Medium
+                    text: "Kimlesin?",
+                    options: {
+                        "SG": { // Small Group
+                            text: "Hangi vakit?",
+                            options: {
+                                "AF": "Sahilde Sakin Kafe Keyfi (Örn: Deniz Kenarı Cafe, Coffeemania)" // RAMASGAAF [cite: 22]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "S": { // Socialize
+            text: "Enerji seviyen nasıl?",
+            options: {
+                "M": { // Medium
+                    text: "Nasıl bir ortam?",
+                    options: {
+                        "C": { // Crowded
+                            text: "Hangi vakit?",
+                            options: {
+                                "EV": "Social Bar Hopping (Örn: 1912 Bar, Molly Malone's)" // SAMACAEV [cite: 23]
+                            }
+                        }
+                    }
+                },
+                "H": { // High
+                    text: "Nasıl bir ortam?",
+                    options: {
+                        "C": { // Crowded
+                            text: "Hangi vakit?",
+                            options: {
+                                "NI": "Canlı Müzik Gecesi (Örn: Karga)" // SAHACANI [cite: 24]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "P": { // Productivity
+            text: "Enerji seviyen nasıl?",
+            options: {
+                "M": { // Medium
+                    text: "Kimlesin?",
+                    options: {
+                        "AL": { // Alone
+                            text: "Hangi vakit?",
+                            options: {
+                                "AF": "Sessiz Kafe & Üretkenlik (Örn: Caribou, Flow Coffee House)" // PAMAALAAF [cite: 25]
+                            }
+                        }
+                    }
+                },
+                "L": { // Low
+                    text: "Kimlesin?",
+                    options: {
+                        "AL": { // Alone
+                            text: "Hangi vakit?",
+                            options: {
+                                "MO": "Deniz Kenarında Kahve & Kitap Keyfi" // PALAALA MO [cite: 26]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "A": { // Adventure
+            text: "Enerji seviyen nasıl?",
+            options: {
+                "H": { // High
+                    text: "Kimlesin?",
+                    options: {
+                        "SG": { // Small Group
+                            text: "Hangi vakit?",
+                            options: {
+                                "MO": "Bisikletle Sahil Keşfi" // AAHASGAMO [cite: 27]
+                            }
+                        },
+                        "AL": { // Alone
+                            text: "Hangi vakit?",
+                            options: {
+                                "EV": "Uzun Paten veya Koşu Seansı" // AAHAALAEV [cite: 28]
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    };
+
+    const labels = {
+        "R": "Rahatlamak (Relax)", "S": "Sosyalleşmek (Socialize)", "P": "Üretkenlik (Productivity)", "A": "Macera (Adventure)",
+        "L": "Düşük", "M": "Orta", "H": "Yüksek",
+        "AL": "Yalnız", "SG": "Küçük Grup", "C": "Kalabalık",
+        "MO": "Sabah", "AF": "Öğleden Sonra", "EV": "Akşam", "NI": "Gece"
+    };
+
+    let currentState = logic;
+
+    function render() {
+        const optionsDiv = document.getElementById('options');
+        const questionText = document.getElementById('question-text');
+        const resultBox = document.getElementById('result-box');
+        
+        optionsDiv.innerHTML = '';
+
+        if (typeof currentState === 'string') {
+            questionText.style.display = 'none';
+            optionsDiv.style.display = 'none';
+            resultBox.style.display = 'block';
+            document.getElementById('result-desc').innerText = currentState;
+        } else {
+            Object.keys(currentState).forEach(key => {
+                if (key === 'text') return;
+                const btn = document.createElement('button');
+                btn.innerText = labels[key] || key;
+                btn.onclick = () => {
+                    currentState = currentState[key];
+                    if (currentState.text) questionText.innerText = currentState.text;
+                    render();
+                };
+                optionsDiv.appendChild(btn);
+            });
+        }
+    }
+
+    function resetApp() {
+        currentState = logic;
+        document.getElementById('question-text').style.display = 'block';
+        document.getElementById('question-text').innerText = "Hafta sonu amacın nedir?";
+        document.getElementById('options').style.display = 'grid';
+        document.getElementById('result-box').style.display = 'none';
+        render();
+    }
+
+    render();
+</script>
+
+</body>
+</html>
